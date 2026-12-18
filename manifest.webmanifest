@@ -1,5 +1,5 @@
 {
-  "name": "RICOCHET — Pulse Rain by NOURAM",
+  "name": "RICOCHET \u2014 The Evolution by NOURAM",
   "short_name": "RICOCHET",
   "id": "./",
   "start_url": "./",
@@ -20,5 +20,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "description": "Crystal ricochet, 1,000 evolving levels, by NOURAM"
 }
