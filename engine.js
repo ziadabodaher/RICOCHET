@@ -25,7 +25,7 @@ class Game{
  this.say(this.cfg.name+' • Aim and release');this.emit('init')
  }
  add(col,row,hp,type='normal'){let x=16+47*col,y=20+P*row,b={id:this.id++,col,row,x,baseX:x,y,w:37,h:36,hp,initialHp:hp,type,show:false,flash:0,armor:0,maxArmor:0,locked:false,moving:null,c:this.cfg.theme.colors[(col+2*row+this.lv)%6]};this.blocks.push(b);return b}
- ball(x,y,a,options={}){return {x,y,vx:Math.cos(a)*570,vy:Math.sin(a)*570,trail:[],contact:null,portalInside:false,slow:0,pierce:0,dead:false,...options}}
+ ball(x,y,a,options={}){return {x,y,vx:Math.cos(a)*570,vy:Math.sin(a)*570,trail:[],contact:null,portalInside:false,slow:0,pierce:0,dead:false,stall:null,escapeCount:0,returning:null,...options}}
  addBall(x,y,a,options={}){if(this.balls.length>=100)return null;let p=this.ball(x,y,a,options);this.balls.push(p);return p}
  extra(x,y,n){for(let i=0;i<n;i++)this.addBall(x,y,TAU*i/n)}
  burst(x,y,color,n=17){for(let i=0;i<n&&this.effects.length<600;i++){let a=this.rng()*TAU,s=40+this.rng()*180;this.effects.push({kind:'dot',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:color,life:.4+this.rng()*.4})}}
@@ -61,7 +61,7 @@ class Game{
  if(!p.portalInside){q.state=2;this.burst(q.x,q.y,'#bda8ff',36);this.ring(q.x,q.y,'#d9c9ff');this.emit('shatter');return true}return true}
  igniteBomb(){if(!this.bomb||this.bomb.state!=='idle')return false;this.bomb.state='inflate';this.bomb.age=0;this.emit('inflate');return true}
  updateBomb(dt){let b=this.bomb;if(!b||b.state!=='inflate')return;b.age+=dt;if(b.age>=.43){b.state='spent';this.burst(b.x,b.y,'#ff7b9a',48);this.ring(b.x,b.y,'#ffbf80',15,.7);this.extra(b.x,b.y,8);this.label(b.x,b.y,'+8 BALLS');this.emit('bomb')}}
- startStorm(){if(this.storm||this.fusion||this.siege||this.boss||this.bomb?.state==='inflate'||!this.balls.length)return false;this.stormUsed=true;let side=this.rng()<.5?-1:1;this.storm={phase:'pull',age:0,side};this.queue=[];this.balls.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.ty=28+this.rng()*395;p.dead=true;p.trail=[]});this.emit('wind');this.say('');return true}
+ startStorm(){if(this.balls.some(p=>p.returning))return false;if(this.storm||this.fusion||this.siege||this.boss||this.bomb?.state==='inflate'||!this.balls.length)return false;this.stormUsed=true;let side=this.rng()<.5?-1:1;this.storm={phase:'pull',age:0,side};this.queue=[];this.balls.forEach((p,i)=>{p.sx=p.x;p.sy=p.y;p.ty=28+this.rng()*395;p.dead=true;p.trail=[]});this.emit('wind');this.say('');return true}
  updateStorm(dt){let s=this.storm;s.age+=dt;let x=s.side===1?W-9:9;if(s.phase==='pull'){let k=clamp(s.age/.46,0,1),ease=1-(1-k)**3;for(let p of this.balls){p.x=p.sx+(x-p.sx)*ease;p.y=p.sy+(p.ty-p.sy)*ease}if(k>=1){s.phase='lock';s.age=0;this.emit('lock')}}else if(s.phase==='lock'){for(let p of this.balls){p.x=x;p.y=p.ty}if(s.age>=3){s.phase='fade';s.age=0;this.emit('fade')}}else{for(let p of this.balls){p.y+=dt*(85+120*s.age);p.alpha=clamp(1-s.age/1.2,0,1)}if(s.age>=1.2){this.balls=[];this.storm=null;if(!this.checkClear()){this.state='ready';this.say('Aim again')}}}}
  beginFusion(){if(this.fusionUsed||this.fusion||this.siege||this.boss&&this.lv<800)return false;let eligible=this.blocks.filter(b=>!b.locked&&b.type==='normal');if(eligible.length<3)eligible=this.blocks.filter(b=>!b.locked);if(eligible.length<3)return false;let center=eligible[Math.floor(this.rng()*eligible.length)];let selected=eligible.sort((a,b)=>dist(a,center)-dist(b,center)).slice(0,3);let bottom=Math.max(0,...this.blocks.map(b=>b.y+b.h));let target={x:180,y:clamp(bottom+52,172,367)};if(bottom>335)return false;
  this.fusionUsed=true;this.fusion={age:0,duration:.7,selected,target,hp:selected.reduce((s,b)=>s+b.hp+b.armor,0)+Math.min(32,12+this.cfg.tier*2)};for(let b of selected){b.locked=true;b.fx=b.x;b.fy=b.y}this.emit('fusion',{phase:'flash'});this.say('');return true}
@@ -82,17 +82,43 @@ class Game{
  checkClear(){if(this.blocks.length||this.boss||this.siege||this.fusion)return false;if(!this.appeared&&this.cfg.boss){this.balls=[];this.queue=[];this.spawnBoss()}else this.complete();return true}
  end(){if(this.state!=='flight'||this.storm||this.fusion)return false;this.balls=[];this.queue=[];if(this.checkClear())return true;if(!this.blocks.length||this.siege||this.boss){this.state='ready';this.say(this.siege||this.boss?'Defend and aim again':'Aim again');return true}this.delta=this.push>0?(this.blocks.some(b=>b.row===0)?0:-1):this.freeze>0?0:1;if(this.push>0)this.push--;else if(this.freeze>0)this.freeze--;for(let b of this.blocks){b.from=b.y;b.to=20+Math.max(0,b.row+this.delta)*P}this.shift=0;this.state='shift';return true}
  updateMirrors(){for(let m of this.mirrors){let t=this.clock+m.phase;m.visible=(t%6.2)<3.25;let cy=m.y+Math.sin(t*.8)*12,cx=m.x+Math.sin(t*1.8)*24,angle=Math.sin(t*1.3)*.8;m.x1=cx-Math.cos(angle)*m.len/2;m.x2=cx+Math.cos(angle)*m.len/2;m.y1=cy-Math.sin(angle)*m.len/2;m.y2=cy+Math.sin(angle)*m.len/2;let mid={x:cx-Math.sin(angle)*13,y:cy+Math.cos(angle)*13};m.segments=m.shape==='chevron'?[{x1:m.x1,y1:m.y1,x2:mid.x,y2:mid.y},{x1:mid.x,y1:mid.y,x2:m.x2,y2:m.y2}]:[m]}}
- moveBalls(dt){for(let p of [...this.balls]){if(p.dead)continue;p.slow=Math.max(0,p.slow-dt);let speed=(570+this.energy*3.2)*(p.slow>0?.6:1),m=Math.hypot(p.vx,p.vy)||1;p.vx*=speed/m;p.vy*=speed/m;let steps=Math.max(1,Math.ceil(speed*dt/2));for(let i=0;i<steps;i++){let ox=p.x,oy=p.y;p.x+=p.vx*dt/steps;p.y+=p.vy*dt/steps;if(p.x<10){p.x=10;p.vx=Math.abs(p.vx)}if(p.x>350){p.x=350;p.vx=-Math.abs(p.vx)}if(p.y<10){p.y=10;p.vy=Math.abs(p.vy)}
- if(this.intercept(p)&&p.dead)break;
- for(let o of [...this.orbs])if(dist(p,o)<R+o.r)this.collect(o);
- if(this.bomb&&this.bomb.state==='idle'&&dist(p,this.bomb)<R+this.bomb.r)this.igniteBomb();
- this.portalHit(p,ox,oy);
+ // Global anti-stall: preserve useful rebounds and nudge only unproductive confined trajectories.
+ trackBall(p,dt,useful,tail){
+  if(useful){p.stall=null;p.escapeCount=0;return}
+  if(this.fusion||this.storm||!tail){p.stall=null;p.escapeCount=0;return}
+  let q=p.stall;if(!q)q=p.stall={age:0,minX:p.x,maxX:p.x,minY:p.y,maxY:p.y,startY:p.y,horizontal:0};
+  q.age+=dt;q.minX=Math.min(q.minX,p.x);q.maxX=Math.max(q.maxX,p.x);q.minY=Math.min(q.minY,p.y);q.maxY=Math.max(q.maxY,p.y);
+  const ratio=Math.abs(p.vy)/Math.max(1,Math.hypot(p.vx,p.vy));
+  q.horizontal=ratio<.15?q.horizontal+dt:Math.max(0,q.horizontal-dt*2);
+  const window=.78;
+  if(q.age<window)return;
+  const band=q.maxY-q.minY,spanX=q.maxX-q.minX,net=Math.abs(p.y-q.startY);
+  const trapped=q.horizontal>window*.55||band<56||(spanX<65&&band<105&&net<32);
+  p.stall=null;
+  if(!trapped){p.escapeCount=0;return}
+  if(p.escapeCount>0){
+   // If the correction itself is blocked, harmlessly return the idle ball, not the entire volley.
+   p.returning={age:0,x:p.x,y:p.y};p.trail=[];p.contact=null;return
+  }
+  const speed=Math.hypot(p.vx,p.vy)||570,sign=p.vx>=0?1:-1;
+  p.vx=sign*speed*.72;p.vy=speed*Math.sqrt(1-.72*.72);p.contact=null;p.phaseThrough=null;p.escapeCount=1;
+ }
+ returnBall(p,dt){
+  let q=p.returning;q.age+=dt;const t=clamp(q.age/.42,0,1),k=t*t*(3-2*t);
+  p.x=q.x+(180-q.x)*k;p.y=q.y+(Y-q.y)*k;p.alpha=1-t*.85;
+  if(t>=1)p.dead=true;
+ }
+ moveBalls(dt){const tail=this.balls.length<=2&&this.queue.length===0;for(let p of [...this.balls]){if(p.dead)continue;if(p.returning){this.returnBall(p,dt);continue}let useful=false;p.slow=Math.max(0,p.slow-dt);let speed=(570+this.energy*3.2)*(p.slow>0?.6:1),m=Math.hypot(p.vx,p.vy)||1;p.vx*=speed/m;p.vy*=speed/m;let steps=Math.max(1,Math.ceil(speed*dt/2));for(let i=0;i<steps;i++){let ox=p.x,oy=p.y;p.x+=p.vx*dt/steps;p.y+=p.vy*dt/steps;if(p.x<10){p.x=10;p.vx=Math.abs(p.vx)}if(p.x>350){p.x=350;p.vx=-Math.abs(p.vx)}if(p.y<10){p.y=10;p.vy=Math.abs(p.vy)}
+ if(this.intercept(p)){useful=true;if(p.dead)break;}
+ for(let o of [...this.orbs])if(dist(p,o)<R+o.r){this.collect(o);useful=true;}
+ if(this.bomb&&this.bomb.state==='idle'&&dist(p,this.bomb)<R+this.bomb.r){if(this.igniteBomb())useful=true;}
+ let portalState=this.portal?.state;this.portalHit(p,ox,oy);if(this.portal?.state!==portalState)useful=true;
  for(let m of this.mirrors)if(m.visible&&(m.segments||[m]).some(segment=>mirrorHit(p,segment,ox,oy))){this.emit('mirror');break}
  let part=this.parts().find(b=>overlap(p,b)),sr=this.siegeRect(),b=this.blocks.find(b=>overlap(p,b));
- if(part){bounce(p,part,ox,oy);if(p.contact!=='boss')this.hitBoss(p,part);p.contact='boss'}
- else if(sr&&overlap(p,sr)){bounce(p,sr,ox,oy);if(p.contact!=='siege')this.hitSiege();p.contact='siege'}
- else if(b){if((p.pierce>0||p.phaseThrough===b.id)&&!b.locked&&!b.armor){if(p.contact!==b.id){this.damage(b,Math.min(3,b.hp));p.pierce--;p.contact=b.id;p.phaseThrough=b.id}}else{bounce(p,b,ox,oy);if(p.contact!==b.id)this.damage(b);p.contact=b.id}}
- else {p.contact=null;p.phaseThrough=null}if(p.y>H+R){p.dead=true;break}}p.trail.push([p.x,p.y]);if(p.trail.length>8)p.trail.shift()}this.balls=this.balls.filter(p=>!p.dead)}
+ if(part){bounce(p,part,ox,oy);if(p.contact!=='boss'){this.hitBoss(p,part);useful=true;}p.contact='boss'}
+ else if(sr&&overlap(p,sr)){bounce(p,sr,ox,oy);if(p.contact!=='siege'){this.hitSiege();useful=true;}p.contact='siege'}
+ else if(b){if((p.pierce>0||p.phaseThrough===b.id)&&!b.locked&&!b.armor){if(p.contact!==b.id){let hp=b.hp,armor=b.armor;this.damage(b,Math.min(3,b.hp));useful||=b.hp!==hp||b.armor!==armor;p.pierce--;p.contact=b.id;p.phaseThrough=b.id}}else{bounce(p,b,ox,oy);if(p.contact!==b.id){let hp=b.hp,armor=b.armor;this.damage(b);useful||=b.hp!==hp||b.armor!==armor;}p.contact=b.id}}
+ else {p.contact=null;p.phaseThrough=null}if(p.y>H+R){p.dead=true;break}}p.trail.push([p.x,p.y]);if(p.trail.length>8)p.trail.shift();if(!p.dead)this.trackBall(p,dt,useful,tail)}this.balls=this.balls.filter(p=>!p.dead)}
  step(dt){dt=clamp(dt,0,.04);this.clock+=dt;this.boost=Math.max(0,this.boost-dt);this.energy=Math.max(0,this.energy-dt*2);this.shield=Math.max(0,this.shield-dt);this.invuln=Math.max(0,this.invuln-dt);this.defenseCooldown=Math.max(0,this.defenseCooldown-dt);
  if(this.rebuilding>0){this.rebuilding=Math.max(0,this.rebuilding-dt);if(!this.rebuilding){this.emit('rebuild');this.say('CANNON RESTORED')}}
  if(this.bonusPower){this.bonusPower.life-=dt;if(this.bonusPower.life<=0)this.bonusPower=null}
