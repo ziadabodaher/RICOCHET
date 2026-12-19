@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090f22"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><title>RICOCHET — The Evolution by NOURAM</title><link rel="stylesheet" href="./style.css"></head>
 <body><main><header><div class="brand"><h1>RICOCHET</h1><div class="sub">THE EVOLUTION <span>·</span> BY NOURAM</div></div><button id="sound" aria-label="Toggle sound" title="Sound">♫</button></header>
-<section class="stats" aria-label="Game statistics"><div><small>LEVEL</small><b id="level">1</b></div><div><small>SCORE</small><b id="score">0</b></div><div><small>BALLS</small><b id="stock">5</b></div><div><small>DESTROYED</small><b id="count">0</b></div></section>
+<section class="stats" aria-label="Game statistics"><div><small>LEVEL</small><b id="level">1</b></div><div><small>SCORE</small><b id="score">0</b></div><div><small>BALLS</small><b id="stock">3</b><small id="stockdetail" title="Normal / 50 + special balls">3 / 50 + 0</small></div><div><small>DESTROYED</small><b id="count">0</b></div></section>
 <div class="meter"><div id="bar"></div></div>
 <div class="arena"><canvas id="cv" width="720" height="1040" aria-label="RICOCHET arena. Drag to aim, release to fire"></canvas><div id="badge" hidden>TEST MODE</div></div>
 <div id="msg" aria-live="polite">Aim and release</div><div class="controls"><button id="rec" class="gold">↙ Recall</button><button id="reset">↻ Retry</button><button id="test">☷ Levels / Test</button></div><button id="install" hidden>Install RICOCHET</button>
-<footer>1,000 LEVELS • SCORE FROM PULSE ORBS ONLY</footer></main>
+<footer>V13 • 1,000 LEVELS • SCORE FROM PULSE ORBS ONLY</footer></main>
 <dialog id="leveldialog"><h2>Level preview</h2><p>Try any level without changing your campaign progress.</p><div class="pick"><label for="stage">Level</label><input id="stage" type="number" min="1" max="1000" value="1"><button id="testplay" class="gold">Play</button></div>
 <div id="presets"></div><button id="campaign">Return to campaign</button><button id="close">Close</button></dialog>
 <dialog id="retrydialog"><h2>Retry this level?</h2><p>Only the current round's gains will be reset.</p><button id="yesretry" class="gold">Retry</button><button id="noretry">Cancel</button></dialog>

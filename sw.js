@@ -1,4 +1,4 @@
-const CACHE='ricochet-v12.1-evolution-'+self.registration.scope;
+const CACHE='ricochet-v13-evolution-'+self.registration.scope;
 const ASSETS=['./','./index.html','./style.css','./levels.js','./engine.js','./render.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim())); // Keep other scopes and V11 cache intact.

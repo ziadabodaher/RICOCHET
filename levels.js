@@ -1,4 +1,4 @@
-/* RICOCHET V12 – reproducible authored motifs + progression rules. */
+/* RICOCHET V13 – reproducible authored motifs + progression rules. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RicoLevels=api})(typeof globalThis==='object'?globalThis:this,function(){
 'use strict';
 const THEMES=[
@@ -53,8 +53,13 @@ function buildLevel(n){if(!Number.isInteger(n)||n<1||n>1000)throw RangeError('le
  const mystery=n>=10&&(n%6===4||n>=200&&n%7===5);
  const modes=['none','alternate','broken','cluster','none','wave','alternate','wave','broken','none'];
  const mode=n<=3?'none':modes[(n-1+Math.floor(n/70))%10];
- const stock=5+Math.min(27,Math.floor(n/8)+Math.floor(tier/2)),hpBase=Math.min(20,2+Math.floor(n/28)+Math.floor(tier/2));
- return {number:n,name:motif[0],theme,rows,mode,waves:mode==='none'?0:Math.min(4,1+Math.floor(n/75)),stock,hpBase,boss,bossKind:(n+Math.floor(n/11))%6,siege,rain,portal,bomb,storm,armor,mirror,moving,mystery,secret:n>=6,tier,chapter,final:n%100===0};
+ const encounter=!boss&&!siege&&!storm&&n>=4?({4:'crusher',7:'vortex',10:'invader',13:'thief'}[n]||({4:'crusher',7:'vortex',10:'invader',13:'thief'}[(n-1)%16+1])):null;
+ const dense=n>=12&&n%5===2;
+ if(dense){rows=rows.map((s,i)=>i%2===0?s.replace(/0/g,(_,j)=>((j+n+i)%3===0?'1':'0')):s);if(rows.length<6)rows.push(n%2?'1011101':'1101011')}
+ // Preserve at least one open cell inside the formation for the numbered bomb.
+ if(bomb&&rows.every(s=>!s.includes('0')))rows[rows.length-1]=rows[rows.length-1].slice(0,3)+'0'+rows[rows.length-1].slice(4);
+ const stock=3+Math.min(17,Math.floor((n-1)/12)+Math.floor(tier/2)),hpBase=n<=3?1:Math.min(30,2+Math.floor(n/33)+Math.floor(tier/2));
+ return {number:n,name:motif[0],theme,rows,mode,waves:mode==='none'?0:Math.min(4,1+Math.floor(n/75)),stock,hpBase,boss,bossKind:(n+Math.floor(n/11))%6,siege,rain,portal,bomb,storm,armor,mirror,moving,mystery,encounter,dense,secret:n>=6,tier,chapter,final:n%100===0};
 }
 const LEVELS=Array.from({length:1000},(_,i)=>buildLevel(i+1));
 return {LEVELS,THEMES,MOTIFS,buildLevel,random};
